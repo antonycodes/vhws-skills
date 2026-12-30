@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duyệt dự án từ biên bản</title>
+<style>
+/*VHWS_CSS*/
+main{max-width:1200px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:26px;line-height:1.2;margin:0}h2{font-size:18px;margin:0}
+header p{margin:6px 0 0;color:var(--ink2)}
+.tools{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:20px;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.who{width:210px}
+#cnt{margin:12px 0 0;color:var(--ink2);font-variant-numeric:tabular-nums}
+.pj{margin-top:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.pj>.top{padding:14px 16px}
+.pick{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start}
+.pick input[type=checkbox]{width:20px;height:20px;min-height:0;margin:10px 0 0;accent-color:var(--series)}
+textarea.name{min-height:40px;padding:8px 12px;resize:none;overflow:hidden;field-sizing:content}
+.pj>.top textarea.name{font-weight:600;font-size:16px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tags .st{white-space:normal}
+.pj .form{margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+details{margin-top:6px;font-size:13px;color:var(--ink2)}summary{cursor:pointer;width:max-content;color:var(--muted)}
+details p{margin:4px 0 0;padding-left:10px;border-left:2px solid var(--line2);overflow-wrap:anywhere}
+.th,.tk{display:grid;grid-template-columns:minmax(0,1fr) 180px 140px 145px 145px;gap:10px;padding:10px 16px;border-top:1px solid var(--line)}
+.th{padding:8px 16px 8px 50px;background:var(--soft);color:var(--muted);font-size:13px;font-weight:600}
+.tk label{min-width:0}.tk label>span{display:none}
+.vp{font-size:14px;padding:0 10px}
+.off{opacity:.5}
+.skip{margin-top:32px}.skip .list{margin-top:10px}.skip li{align-items:start}.skip li b{font-weight:400}.skip li span{flex:none;max-width:45%;color:var(--muted);font-size:13px;text-align:right}
+#out{margin-top:24px}#out textarea{margin-top:8px;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:900px){main{padding:18px 14px 56px}h1{font-size:22px}
+.th{display:none}.tk{grid-template-columns:repeat(2,minmax(0,1fr))}.tk .pick{grid-column:1/-1}
+.tk label>span{display:block;margin-bottom:4px;font-size:13px;color:var(--ink2)}
+.vp,.chip,input,textarea.name{min-height:44px}input,textarea{font-size:16px}.pick input[type=checkbox]{width:24px;height:24px;min-height:0}summary{padding:10px 0}
+.who{width:100%}.tools{position:static}main{padding-bottom:110px}
+.tools .row:last-child{position:fixed;inset:auto 0 0 0;z-index:5;flex-wrap:nowrap;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}.tools .row:last-child button{flex:1;min-height:44px;padding:0 8px}}
+</style>
+</head><body>
+<main>
+<header><h1></h1><p></p></header>
+<div class="tools">
+  <div class="row"><button class="chip" data-show="">Tất cả</button><button class="chip" data-show="thieu"></button><button class="chip" data-show="dexuat"></button><div class="who"></div></div>
+  <div class="row"><button class="secondary" id="drop">Bỏ chọn việc thiếu</button><button class="primary" id="copy">Sao chép bản duyệt</button></div>
+</div>
+<p id="cnt" role="status"></p>
+<div id="list"></div>
+<div class="empty" id="none" hidden><p>Không có mục nào.</p></div>
+<section id="out" hidden><h2>Bản duyệt</h2><textarea readonly rows="10" aria-label="Bản duyệt"></textarea></section>
+<section class="skip" hidden><h2>Không đưa vào</h2><ul class="list"></ul></section>
+</main>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+/*VHWS_JS*/
+</script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const raw=$('#data').textContent,D=JSON.parse(raw),PEOPLE=D.nhan_su||[];
+const TAGS=['Content','Vận hành','Kỹ thuật','All Team'],PRI=['Quan trọng - Gấp','Quan trọng - Đúng hạn','Thường - Không gấp'];
+const SHORT={'Quan trọng - Gấp':'Gấp','Quan trọng - Đúng hạn':'Đúng hạn','Thường - Không gấp':'Không gấp'};
+const LABEL={ten:'tên',nguoi:'người phụ trách',uu_tien:'ưu tiên',bat_dau:'bắt đầu',han:'hạn',inspector:'Inspector',lead:'Lead',tag:'tag',loai:'phân loại',hang_muc:'hạng mục',chi_tieu:'chỉ tiêu'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dm=s=>s?s.split('-').reverse().join('/'):'';
+// Bản đang sửa được giữ trên máy này, theo đúng nội dung nháp.
+let h=5381;for(const c of raw)h=(h*33^c.charCodeAt(0))>>>0;
+const KEY='vhws-project-'+h;
+let L;try{L=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!L){L=D.du_an;
+  for(const p of L){p.chon=p.chon!==false;p.de_xuat=p.de_xuat||[];p.task=p.task||[];
+    for(const f of ['inspector','lead'])if(PEOPLE.length&&p[f]&&!PEOPLE.includes(p[f])){p[f+'_goc']=p[f];p[f]=''}
+    for(const t of p.task){t.chon=t.chon!==false&&!t.goi_y;t.de_xuat=t.de_xuat||[];
+      if(PEOPLE.length&&!PEOPLE.includes(t.nguoi)){t.nguoi_goc=t.nguoi;t.nguoi=''}}}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L))}catch{}};
+let show='',who='';
+
+const badTask=(p,t)=>[!t.ten?.trim()&&'Thiếu tên',!t.nguoi&&'Chưa rõ người'+(t.nguoi_goc?': '+t.nguoi_goc:''),!t.uu_tien&&'Thiếu ưu tiên',!t.bat_dau&&'Thiếu ngày bắt đầu',!t.han&&'Thiếu hạn',t.han&&t.bat_dau&&t.han<t.bat_dau&&'Hạn trước ngày bắt đầu'].filter(Boolean);
+const badProj=p=>p.co_san?[]:[!p.ten?.trim()&&'Thiếu tên',!p.inspector&&'Chưa rõ Inspector'+(p.inspector_goc?': '+p.inspector_goc:''),p.lead&&p.lead===p.inspector&&'Lead phải khác Inspector'].filter(Boolean);
+const on=(p,t)=>p.chon&&(!t||t.chon);
+const guess=o=>o.de_xuat.length?`<span class="st wait">Đề xuất: ${o.de_xuat.map(f=>LABEL[f]||esc(f)).join(', ')}</span>`:'';
+const late=a=>a.map(x=>`<span class="st late">${esc(x)}</span>`).join('');
+
+const opts=(list,v,blank)=>(blank?`<option value="">${blank}</option>`:'')+[...new Set(v&&!list.includes(v)?[v,...list]:list)].map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(SHORT[x]||x)}</option>`).join('');
+const field=(id,o,f,name,kind)=>`<label><span>${name}</span>${
+  kind==='date'?`<input type="date" ${id} data-f="${f}" aria-label="${name}" value="${esc(o[f])}">`
+  :kind==='person'&&!PEOPLE.length||!kind?`<input ${id} data-f="${f}" aria-label="${name}" value="${esc(o[f])}">`
+  :`<select ${id} data-f="${f}" aria-label="${name}">${kind==='person'?opts(PEOPLE,o[f],'Chọn người'):opts(kind,o[f])}</select>`}</label>`;
+const from=q=>q?`<details><summary>Câu gốc</summary><p>${esc(q)}</p></details>`:'';
+const box=(id,o,label)=>`<input type="checkbox" ${id} data-f="chon" aria-label="${label}"${o.chon?' checked':''}>`;
+
+$('h1').textContent=D.bien_ban.ten;
+$('header p').textContent=[D.bien_ban.ngay&&'Họp ngày '+dm(D.bien_ban.ngay),D.bien_ban.nguon].filter(Boolean).join(' · ');
+$('#list').innerHTML=L.map((p,i)=>{const id=`data-p="${i}"`;return `<section class="pj" ${id}><div class="top"><div class="pick">${box(id,p,'Chọn dự án')}<div>
+  <textarea class="name" rows="1" maxlength="120" ${id} data-f="ten" aria-label="Tên dự án"${p.co_san?' readonly':''}>${esc(p.ten)}</textarea><div class="tags"></div>${from(p.cau_goc)}</div></div>
+  ${p.co_san?'':`<div class="form">${field(id,p,'inspector','Inspector','person')}${field(id,p,'lead','Lead','person')}${field(id,p,'tag','Tag',TAGS)}${field(id,p,'loai','Phân loại')}${field(id,p,'hang_muc','Hạng mục')}${field(id,p,'han','Hạn dự án','date')}
+  ${(p.chi_tieu||[]).map((g,k)=>`<label><span>Chỉ tiêu: ${esc(g.ten)}</span><input type="number" min="0" ${id} data-g="${k}" value="${esc(g.so)}"></label>`).join('')}</div>`}</div>
+  ${p.task.length?'<div class="th"><span>Task</span><span>Người phụ trách</span><span>Ưu tiên</span><span>Bắt đầu</span><span>Hạn</span></div>':''}
+  ${p.task.map((t,j)=>{const id=`data-p="${i}" data-t="${j}"`;return `<div class="tk" ${id}><div class="pick">${box(id,t,'Chọn task')}<div><textarea class="name" rows="1" maxlength="200" ${id} data-f="ten" aria-label="Tên task">${esc(t.ten)}</textarea><div class="tags"></div>${t.noi_dung?`<details><summary>Nội dung</summary><p>${esc(t.noi_dung)}</p></details>`:''}${from(t.cau_goc)}</div></div>
+  ${field(id,t,'nguoi','Người phụ trách','person')}${field(id,t,'uu_tien','Ưu tiên',PRI)}${field(id,t,'bat_dau','Bắt đầu','date')}${field(id,t,'han','Hạn','date')}</div>`}).join('')}</section>`}).join('');
+if(D.bo_qua?.length){$('.skip').hidden=false;$('.skip ul').innerHTML=D.bo_qua.map(b=>`<li><b>${esc(b.cau_goc)}</b><span>${esc(b.ly_do)}</span></li>`).join('')}
+
+function draw(){
+  let np=0,nt=0,miss=0,prop=0,seen=0;const per={};
+  for(const sec of $$('.pj')){const p=L[sec.dataset.p],bp=badProj(p);
+    $('.top .tags',sec).innerHTML=`<span class="st${p.co_san?' done':' doing'}">${p.co_san?'Thêm vào dự án có sẵn':'Dự án mới'}</span>${late(bp)}${guess(p)}`;
+    sec.classList.toggle('off',!p.chon);
+    if(p.chon){np++;if(bp.length)miss++;if(p.de_xuat.length)prop++}
+    let any=false;
+    for(const row of $$('.tk',sec)){const t=p.task[row.dataset.t],b=badTask(p,t),live=on(p,t);
+      $('.tags',row).innerHTML=(t.goi_y?'<span class="st">Claude gợi ý thêm</span>':'')+late(b)+(p.han&&t.han>p.han?'<span class="st wait">Sau hạn dự án</span>':'')+guess(t);
+      row.classList.toggle('off',p.chon&&!t.chon);
+      if(live){nt++;if(b.length)miss++;if(t.de_xuat.length)prop++;if(t.nguoi)per[t.nguoi]=(per[t.nguoi]||0)+1}
+      const see=(!who||t.nguoi===who)&&(!show||live&&(show==='thieu'?b.length>0:t.de_xuat.length>0));
+      row.hidden=!see;any=any||see}
+    const self=!who&&(!show||p.chon&&(show==='thieu'?bp.length>0:p.de_xuat.length>0));
+    sec.hidden=!any&&!self;if(!sec.hidden)seen++;
+    const th=$('.th',sec);if(th)th.hidden=!any}
+  $('#none').hidden=seen>0;
+  $('[data-show=thieu]').textContent=`Thiếu thông tin (${miss})`;$('[data-show=dexuat]').textContent=`Có đề xuất (${prop})`;
+  $$('[data-show]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.show===show));
+  $('#drop').hidden=!miss;
+  $('#cnt').textContent=`Đang chọn ${np} dự án, ${nt} task.`;
+  const list=Object.keys(per).sort((a,b)=>per[b]-per[a]);if(who&&!per[who])list.push(who);
+  $('.who').innerHTML=`<select aria-label="Lọc theo người"><option value="">Mọi người</option>${list.map(n=>`<option value="${esc(n)}"${n===who?' selected':''}>${esc(n)} (${per[n]||0})</option>`).join('')}</select>`;
+  return miss}
+
+// Bản duyệt cũ không còn đúng khi đã sửa tiếp.
+const changed=()=>{save();$('#out').hidden=true;draw()};
+$('#list').addEventListener('change',e=>{const d=e.target.dataset;if(d.p==null)return;const p=L[d.p],o=d.t!=null?p.task[d.t]:p;
+  if(d.g!=null){p.chi_tieu[d.g].so=Number(e.target.value)||0;p.de_xuat=p.de_xuat.filter(f=>f!=='chi_tieu')}
+  else if(d.f==='chon')o.chon=e.target.checked;
+  else{o[d.f]=e.target.value.trim();o.de_xuat=o.de_xuat.filter(f=>f!==d.f)}
+  changed()});
+$('.who').addEventListener('change',e=>{who=e.target.value;draw()});
+$$('[data-show]').forEach(b=>b.onclick=()=>{show=b.dataset.show;draw()});
+$('#drop').onclick=()=>{for(const p of L){for(const t of p.task)if(badTask(p,t).length)t.chon=false;if(badProj(p).length)p.chon=false}
+  $$('#list [data-f=chon]').forEach(c=>{const p=L[c.dataset.p];c.checked=c.dataset.t!=null?p.task[c.dataset.t].chon:p.chon});show='';changed()};
+
+const strip=({chon,de_xuat,nguoi_goc,inspector_goc,lead_goc,goi_y,...o})=>o;
+$('#copy').onclick=async()=>{
+  if(draw()){show='thieu';who='';draw();scrollTo({top:0});return toast('Còn việc thiếu thông tin. Điền hoặc bỏ chọn.',1)}
+  const du_an=L.filter(p=>p.chon&&(!p.co_san||p.task.some(t=>t.chon))).map(p=>({...strip(p),task:p.task.filter(t=>t.chon).map(strip)}));
+  if(!du_an.length)return toast('Chưa chọn dự án nào.',1);
+  const text='Bản duyệt vhws-project\n```vhws-project\n'+JSON.stringify({v:1,da_duyet:true,bien_ban:D.bien_ban,du_an},null,1)+'\n```';
+  const ta=$('#out textarea');$('#out').hidden=false;ta.value=text;
+  let ok=true;try{await navigator.clipboard.writeText(text)}catch{ta.select();ok=document.execCommand('copy')}
+  toast(ok?'Đã sao chép bản duyệt.':'Không sao chép được. Chép tay ở ô Bản duyệt.',!ok);
+  if(!ok)$('#out').scrollIntoView()};
+draw();
+}
+</script>
+</body></html>

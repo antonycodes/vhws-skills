@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#df2027">
+<title>App VHWS</title>
+<style>
+:root{--bg:#f5f5f4;--surface:#fcfcfb;--panel:#fff;--soft:#f1f0ee;--line:#e5e4e0;--line2:#c9c8c3;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--brand:#df2027;--brand-ink:#c4262b;--brandsoft:#fff0f0;--series:#2a78d6;--seriessoft:#e6effb;--good:#16845b;--goodsoft:#e3f4ec;--warn:#a85f00;--warnsoft:#fff4e0;--crit:#c4262b;--critsoft:#fdeceb;--r:10px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--bg:#0e0e0d;--surface:#171716;--panel:#1f1f1d;--soft:#2b2b28;--line:#3a3a34;--line2:#5b5b52;--ink:#f5f4f0;--ink2:#d3d2c8;--muted:#abaa9f;--brand:#d4333b;--brand-ink:#ff8a8e;--brandsoft:#3f191c;--series:#3f91f0;--seriessoft:#172b46;--good:#4cd09c;--goodsoft:#123527;--warn:#ffb545;--warnsoft:#3d2e0e;--crit:#ff8589;--critsoft:#43191b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e0e0d;--surface:#171716;--panel:#1f1f1d;--soft:#2b2b28;--line:#3a3a34;--line2:#5b5b52;--ink:#f5f4f0;--ink2:#d3d2c8;--muted:#abaa9f;--brand:#d4333b;--brand-ink:#ff8a8e;--brandsoft:#3f191c;--series:#3f91f0;--seriessoft:#172b46;--good:#4cd09c;--goodsoft:#123527;--warn:#ffb545;--warnsoft:#3d2e0e;--crit:#ff8589;--critsoft:#43191b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+b,strong,h1,h2,h3,th{font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--series);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.primary,.secondary,.ghost{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600;white-space:nowrap}
+.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.secondary:hover,.ghost:hover{background:var(--soft)}
+.ghost{border-color:transparent;background:none}
+@media(pointer:coarse){.primary,.secondary,.ghost{min-height:44px}}
+.primary,.secondary,.ghost{transition:transform .12s,background-color .2s,filter .2s}
+.primary:active,.secondary:active,.ghost:active{transform:scale(.96)}
+.primary:hover{filter:brightness(1.08)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:13px}
+.chip[aria-pressed="true"]{background:var(--seriessoft);border-color:var(--series);font-weight:600}
+.st{padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--ink2);font-size:12px;font-weight:600;white-space:nowrap}
+.st.late{background:var(--critsoft);color:var(--crit)}
+.st.doing{background:var(--seriessoft);color:var(--series)}
+.st.wait{background:var(--warnsoft);color:var(--warn)}
+.st.done{background:var(--goodsoft);color:var(--good)}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border:1px solid var(--line);border-radius:var(--r);background:var(--line);overflow:hidden}
+.metric{padding:14px 18px;background:var(--panel)}
+.metric span{display:block;color:var(--muted);font-size:12px}
+.metric strong{display:block;font-size:24px;margin-top:6px;font-variant-numeric:tabular-nums}
+.metric.bad strong{color:var(--crit)}
+@media(max-width:760px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--line);box-shadow:inset 3px 0 var(--line)}
+.list li:first-child{border-top:0}
+.list li b{font-size:14px;min-width:0}
+.list li.late{box-shadow:inset 3px 0 var(--crit)}
+.list li.doing{box-shadow:inset 3px 0 var(--series)}
+.list li.done{box-shadow:inset 3px 0 var(--good)}
+.list li.done b{color:var(--muted);text-decoration:line-through}
+/* dùng kèm CSS của "Chip, tag, trạng thái" */
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh;min-height:100dvh}
+.side{display:flex;flex-direction:column;gap:4px;padding:18px 12px;background:var(--panel);border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;padding:0 8px 14px}
+.brand svg{width:28px;height:26px;fill:var(--brand)}
+.nav{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink2);text-align:left}
+.nav[aria-current="page"]{background:var(--brandsoft);color:var(--brand-ink);font-weight:600}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.main{padding:22px 24px 40px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:24px;margin:0}
+.bottom{display:none}
+@media(max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{display:none}
+  .main{padding:14px 14px calc(76px + env(safe-area-inset-bottom))}
+  h1{font-size:20px}
+  .bottom{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line)}
+  .bottom .nav{flex-direction:column;justify-content:center;gap:2px;min-height:60px;padding:0;font-size:12px}
+  .bottom .nav[aria-current="page"]{background:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side"><div class="brand"><svg viewBox="0 0 782 734" aria-hidden="true"><polygon points="0,36 782,0 782,6 10,72"/><polygon points="14,100 198,83 234,462 238,462 287,73 495,52 548,462 552,462 587,42 782,20 672,680 440,632 395,255 390,255 347,612 90,560"/><polygon points="88,582 665,706 660,733"/></svg>VHWS</div><button class="nav" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 12l3 3 5-6"/></svg><span>Công việc</span></button><button class="nav"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Lịch</span></button><button class="nav"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>Số liệu</span></button><button class="nav"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Thêm</span></button></aside>
+  <main class="main">
+    <div class="head"><h1>Công việc</h1><button class="primary">Thêm task</button></div>
+    <div class="summary">
+  <div class="metric"><span>Workshop tháng này</span><strong>18</strong></div>
+  <div class="metric"><span>Người tham dự</span><strong>1.240</strong></div>
+  <div class="metric"><span>Tỉ lệ check-in</span><strong>86%</strong></div>
+  <div class="metric bad"><span>Task trễ</span><strong>7</strong></div>
+</div>
+    <p></p>
+    <ul class="list">
+  <li class="late"><b>Gửi mail xác nhận diễn giả</b><span class="st late">Trễ 2 ngày</span></li>
+  <li class="doing"><b>Chốt thiết kế backdrop</b><span class="st doing">Đang thực hiện</span></li>
+  <li class="done"><b>Đặt xe chở thiết bị</b><span class="st done">Đã hoàn thành</span></li>
+</ul>
+  </main>
+</div>
+<nav class="bottom"><button class="nav" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 12l3 3 5-6"/></svg><span>Công việc</span></button><button class="nav"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Lịch</span></button><button class="nav"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>Số liệu</span></button><button class="nav"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Thêm</span></button></nav>
+</body>
+</html>
